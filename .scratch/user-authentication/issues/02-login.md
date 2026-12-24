@@ -6,7 +6,7 @@ See `../spec.md`: Access control, API contracts, Session, Cookie, Configuration.
 
 **Blocked by:** 01 (Register with an Invite Code)
 
-**Status:** ready-for-agent
+**Status:** done
 
 Login:
 
