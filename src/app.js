@@ -11,12 +11,16 @@ export const createApp = ({ logger, inviteCode, cookieSecure = true }) => {
   const app = express();
 
   app.use(createRequestLogger(logger));
+  app.use(cookieParser());
+
+  // Express answers OPTIONS itself on every path that has a route, which would
+  // bypass authentication on the public ones. No endpoint supports OPTIONS.
+  app.options(/.*/, authenticateMiddleware, notFoundMiddleware);
 
   // Public routes. Everything registered after authentication requires a Session.
   app.use(healthRouter);
   app.use('/auth', createPublicAuthRouter({ inviteCode, cookieSecure }));
 
-  app.use(cookieParser());
   app.use(authenticateMiddleware);
 
   app.use('/auth', protectedAuthRouter);

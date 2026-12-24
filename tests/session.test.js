@@ -236,6 +236,10 @@ describe('Sessions', () => {
       ['post', '/health'],
       ['get', '/auth/login'],
       ['post', '/auth/unknown'],
+      ['options', '/health'],
+      ['options', '/auth/register'],
+      ['options', '/auth/login'],
+      ['options', '/auth/me'],
     ])('answers %s %s with 401 without a Session and 404 with one', async (method, path) => {
       const cookie = getCookie(await logIn(olena));
 
