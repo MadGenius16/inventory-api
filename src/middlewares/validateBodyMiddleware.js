@@ -1,4 +1,4 @@
-import { ClientError } from '../errors/clientError.js';
+import createError from 'http-errors';
 
 const describeInvalidBody = (details) => {
   // Joi's own messages are not used because some of them repeat submitted values.
@@ -9,19 +9,17 @@ const describeInvalidBody = (details) => {
     : 'Request body must be a JSON object';
 };
 
-export const createBodyValidator = (schema) => {
-  return (req, res, next) => {
-    // Express leaves the body undefined when the request does not contain JSON.
-    const { value, error } = schema.validate(req.body ?? {}, {
-      abortEarly: false,
-      stripUnknown: true,
-    });
+export const validateBody = (schema) => (req, res, next) => {
+  // Express leaves the body undefined when the request does not contain JSON.
+  const { value, error } = schema.validate(req.body ?? {}, {
+    abortEarly: false,
+    stripUnknown: true,
+  });
 
-    if (error) {
-      throw new ClientError(400, 'VALIDATION_ERROR', describeInvalidBody(error.details));
-    }
+  if (error) {
+    throw createError(400, describeInvalidBody(error.details), { errorCode: 'VALIDATION_ERROR' });
+  }
 
-    req.body = value;
-    next();
-  };
+  req.body = value;
+  next();
 };

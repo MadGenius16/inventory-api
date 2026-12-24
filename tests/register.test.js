@@ -158,6 +158,19 @@ describe('POST /auth/register', () => {
     });
   });
 
+  it('hides the internal details of a body that cannot be decompressed', async () => {
+    const response = await request(app)
+      .post('/auth/register')
+      .type('json')
+      .set('Content-Encoding', 'gzip')
+      .send('{"not":"gzip"}');
+
+    expect(response.status).toBe(400);
+    expect(response.body).toEqual({
+      error: { code: 'BAD_REQUEST', message: 'Request could not be processed' },
+    });
+  });
+
   it.each(['warehouse-code-2', 'short', `${INVITE_CODE} `])(
     'rejects the wrong Invite Code "%s"',
     async (inviteCode) => {

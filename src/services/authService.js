@@ -1,5 +1,5 @@
 import { createHash, timingSafeEqual } from 'node:crypto';
-import { ClientError } from '../errors/clientError.js';
+import createError from 'http-errors';
 import { User } from '../models/userModel.js';
 import { hashPassword } from './passwordService.js';
 
@@ -17,7 +17,7 @@ const createUser = async (fields) => {
     // The unique index also catches two simultaneous registrations, which a
     // lookup before the insert would miss.
     if (err.code === DUPLICATE_KEY_ERROR) {
-      throw new ClientError(409, 'EMAIL_TAKEN', 'Email is already registered');
+      throw createError(409, 'Email is already registered', { errorCode: 'EMAIL_TAKEN' });
     }
 
     throw err;
@@ -29,7 +29,7 @@ export const registerUser = async (
   { inviteCode: currentInviteCode },
 ) => {
   if (!isSameSecret(inviteCode, currentInviteCode)) {
-    throw new ClientError(403, 'INVALID_INVITE_CODE', 'Invite Code is not valid');
+    throw createError(403, 'Invite Code is not valid', { errorCode: 'INVALID_INVITE_CODE' });
   }
 
   const passwordHash = await hashPassword(password);

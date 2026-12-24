@@ -1,18 +1,20 @@
-import { ClientError } from '../errors/clientError.js';
+import createError, { isHttpError } from 'http-errors';
 
 const toClientError = (err) => {
-  if (err instanceof ClientError) {
+  // Only the application's own errors have an errorCode, so only their messages
+  // are known to be safe to send. Library errors may use code for internal details.
+  if (isHttpError(err) && err.expose && err.errorCode) {
     return err;
   }
 
   if (err.type === 'entity.parse.failed') {
-    return new ClientError(400, 'MALFORMED_JSON', 'Request body is not valid JSON');
+    return createError(400, 'Request body is not valid JSON', { errorCode: 'MALFORMED_JSON' });
   }
 
   // Express and its body parser mark the other errors caused by the request
   // with a 4xx status.
   if (err.status >= 400 && err.status < 500) {
-    return new ClientError(err.status, 'BAD_REQUEST', 'Request could not be processed');
+    return createError(err.status, 'Request could not be processed', { errorCode: 'BAD_REQUEST' });
   }
 
   return null;
@@ -25,8 +27,8 @@ export const errorHandlerMiddleware = (err, req, res, next) => {
   // Client errors are not passed to the request logger: a body parser error
   // contains the raw body, which may include a password.
   if (clientError && !res.headersSent) {
-    const { status, code, message } = clientError;
-    res.status(status).json({ error: { code, message } });
+    const { status, errorCode, message } = clientError;
+    res.status(status).json({ error: { code: errorCode, message } });
     return;
   }
 
