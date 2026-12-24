@@ -13,6 +13,7 @@ const envSchema = Joi.object({
     .valid('fatal', 'error', 'warn', 'info', 'debug', 'trace')
     .empty('')
     .default('info'),
+  INVITE_CODE: Joi.string().min(16).required(),
 });
 
 export const loadEnv = (source) => {

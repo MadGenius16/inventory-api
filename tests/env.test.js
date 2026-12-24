@@ -4,6 +4,7 @@ import { loadEnv } from '../src/config/env.js';
 const validSource = {
   PORT: '3000',
   MONGODB_URI: 'mongodb://127.0.0.1:27017/inventory',
+  INVITE_CODE: 'warehouse-code-1',
 };
 
 describe('loadEnv', () => {
@@ -12,6 +13,7 @@ describe('loadEnv', () => {
       PORT: 3000,
       MONGODB_URI: 'mongodb://127.0.0.1:27017/inventory',
       LOG_LEVEL: 'info',
+      INVITE_CODE: 'warehouse-code-1',
     });
   });
 
@@ -22,7 +24,7 @@ describe('loadEnv', () => {
   });
 
   it('names every missing required variable in one error', () => {
-    expect(() => loadEnv({})).toThrow(/PORT.*MONGODB_URI/);
+    expect(() => loadEnv({})).toThrow(/PORT.*MONGODB_URI.*INVITE_CODE/);
   });
 
   it('rejects an unknown log level', () => {
@@ -34,5 +36,12 @@ describe('loadEnv', () => {
 
     expect(load).toThrow(/MONGODB_URI/);
     expect(load).not.toThrow(/s3cret/);
+  });
+
+  it('rejects an Invite Code shorter than 16 characters without revealing it', () => {
+    const load = () => loadEnv({ ...validSource, INVITE_CODE: 'fifteen-chars-x' });
+
+    expect(load).toThrow(/INVITE_CODE/);
+    expect(load).not.toThrow(/fifteen-chars-x/);
   });
 });
