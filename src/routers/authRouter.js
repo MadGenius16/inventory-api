@@ -1,6 +1,7 @@
 import { json, Router } from 'express';
 import {
   createLoginHandler,
+  createLogoutHandler,
   createRegisterHandler,
   showCurrentUser,
 } from '../controllers/authController.js';
@@ -23,6 +24,11 @@ export const createPublicAuthRouter = ({ inviteCode, cookieSecure }) => {
   return router;
 };
 
-export const protectedAuthRouter = Router();
+export const createProtectedAuthRouter = ({ cookieSecure }) => {
+  const router = Router();
 
-protectedAuthRouter.get('/me', showCurrentUser);
+  router.post('/logout', createLogoutHandler({ cookieSecure }));
+  router.get('/me', showCurrentUser);
+
+  return router;
+};

@@ -21,6 +21,10 @@ export const startSession = async (userId) => {
   return token;
 };
 
+export const endSession = async (token) => {
+  await Session.deleteOne({ tokenHash: hashToken(token) });
+};
+
 export const findSession = (token) => {
   // The TTL index removes expired Sessions with a delay, so expiry is checked here.
   return Session.findOne({ tokenHash: hashToken(token), expiresAt: { $gt: new Date() } });

@@ -4,7 +4,7 @@ import { authenticateMiddleware } from './middlewares/authenticateMiddleware.js'
 import { errorHandlerMiddleware } from './middlewares/errorHandlerMiddleware.js';
 import { notFoundMiddleware } from './middlewares/notFoundMiddleware.js';
 import { createRequestLogger } from './middlewares/requestLoggerMiddleware.js';
-import { createPublicAuthRouter, protectedAuthRouter } from './routers/authRouter.js';
+import { createProtectedAuthRouter, createPublicAuthRouter } from './routers/authRouter.js';
 import { healthRouter } from './routers/healthRouter.js';
 
 export const createApp = ({ logger, inviteCode, cookieSecure = true }) => {
@@ -23,7 +23,7 @@ export const createApp = ({ logger, inviteCode, cookieSecure = true }) => {
 
   app.use(authenticateMiddleware);
 
-  app.use('/auth', protectedAuthRouter);
+  app.use('/auth', createProtectedAuthRouter({ cookieSecure }));
 
   app.use(notFoundMiddleware);
   app.use(errorHandlerMiddleware);

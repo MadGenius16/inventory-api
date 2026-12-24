@@ -49,6 +49,8 @@ describe('Sessions', () => {
 
   const logIn = (credentials) => request(app).post('/auth/login').send(credentials);
 
+  const logOut = (cookie) => request(app).post('/auth/logout').set('Cookie', cookie);
+
   const showCurrentUser = (cookie) => request(app).get('/auth/me').set('Cookie', cookie);
 
   beforeAll(async () => {
@@ -208,6 +210,69 @@ describe('Sessions', () => {
 
       expect(response.status).toBe(401);
       expect(response.body).toEqual(unauthenticatedBody);
+    });
+  });
+
+  describe('logging out', () => {
+    it('ends the Session, so that the old cookie stops working', async () => {
+      const cookie = getCookie(await logIn(olena));
+
+      const logout = await logOut(cookie);
+      const response = await showCurrentUser(cookie);
+
+      expect(logout.status).toBe(204);
+      expect(response.status).toBe(401);
+      expect(response.body).toEqual(unauthenticatedBody);
+      expect(await Session.countDocuments()).toBe(0);
+    });
+
+    it.each([
+      ['enabled', true, ['HttpOnly', 'Path=/', 'SameSite=Lax', 'Secure']],
+      ['disabled', false, ['HttpOnly', 'Path=/', 'SameSite=Lax']],
+    ])(
+      'clears the cookie with matching attributes when Secure is %s',
+      async (_description, cookieSecure, expectedAttributes) => {
+        const configuredApp = createApp({ logger, inviteCode: INVITE_CODE, cookieSecure });
+        const login = await request(configuredApp).post('/auth/login').send(olena);
+
+        const response = await request(configuredApp)
+          .post('/auth/logout')
+          .set('Cookie', getCookie(login));
+
+        expect(getCookie(response)).toBe('session=');
+        expect(getSetCookie(response)).toContain('Expires=Thu, 01 Jan 1970 00:00:00 GMT');
+        expect(getCookieAttributes(response)).toEqual(expectedAttributes);
+      },
+    );
+
+    it('answers 401 without a valid Session', async () => {
+      const cookie = getCookie(await logIn(olena));
+      await logOut(cookie);
+
+      const withoutCookie = await request(app).post('/auth/logout');
+      const withEndedSession = await logOut(cookie);
+
+      expect(withoutCookie.status).toBe(401);
+      expect(withoutCookie.body).toEqual(unauthenticatedBody);
+      expect(withEndedSession.status).toBe(401);
+      expect(withEndedSession.body).toEqual(unauthenticatedBody);
+    });
+
+    it('lets the User log in again', async () => {
+      await logOut(getCookie(await logIn(olena)));
+
+      const login = await logIn(olena);
+
+      expect(login.status).toBe(200);
+      expect((await showCurrentUser(getCookie(login))).status).toBe(200);
+    });
+
+    it("does not end other Users' Sessions", async () => {
+      const petroCookie = getCookie(await register(petro, 'Petro'));
+
+      await logOut(getCookie(await logIn(olena)));
+
+      expect((await showCurrentUser(petroCookie)).status).toBe(200);
     });
   });
 
