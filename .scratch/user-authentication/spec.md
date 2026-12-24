@@ -89,7 +89,7 @@ The User representation in responses is `id`, `email`, `name`. It never includes
 | `GET /auth/me` | none | 200, User | 401 `UNAUTHENTICATED` |
 
 - Invalid fields answer 400 `VALIDATION_ERROR`, with a message naming the invalid fields and not repeating submitted values.
-- Malformed JSON also answers 400. The central error handler currently turns every error into a 500 and must learn to distinguish client errors, while still hiding the details of unexpected ones.
+- Malformed JSON answers 400 `MALFORMED_JSON`. Other requests that the body parser rejects keep their 4xx status, such as 413 for a body that is too large, and answer with the code `BAD_REQUEST` and a generic message. The central error handler distinguishes these client errors from unexpected ones, which answer 500 without details.
 - Exceeding a rate limit answers 429 `TOO_MANY_REQUESTS` in the same error shape.
 - Registration checks run in this order: rate limit, field validation, Invite Code, email uniqueness. The Invite Code is compared in constant time.
 
@@ -136,9 +136,10 @@ The User representation in responses is `id`, `email`, `name`. It never includes
 
 ### Dependencies and structure
 
-- New packages: `express-rate-limit` for rate limits and `cookie-parser` for reading the cookie.
+- New packages: `express-rate-limit` for rate limits, `cookie-parser` for reading the cookie, and `http-errors` for client errors.
+- Client errors are created with `http-errors`, with the API's error code in the `errorCode` property: `createError(409, 'Email is already registered', { errorCode: 'EMAIL_TAKEN' })`. The central error handler sends only the messages of errors that have an `errorCode`, because library messages may repeat submitted values.
 - The supported Node version rises to `^24.7`, the first 24.x release with built-in Argon2.
-- Code follows the existing layers: routers, controllers, services, models, middlewares and config.
+- Code follows the existing layers: routers, controllers, services, models, middlewares and config. Joi schemas for request bodies live in `src/validation/`, one file per area: `auth.js` holds the registration and login schemas.
 
 ## Testing Decisions
 
