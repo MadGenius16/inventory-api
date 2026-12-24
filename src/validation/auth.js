@@ -12,14 +12,22 @@ const checkPasswordLength = (password, helpers) => {
     : helpers.error('any.invalid');
 };
 
-export const registrationSchema = Joi.object({
+const emailSchema = Joi.string()
+  .trim()
+  .lowercase()
   // Joi's bundled list of top-level domains goes out of date, so any is allowed.
-  email: Joi.string()
-    .trim()
-    .lowercase()
-    .email({ tlds: { allow: false } })
-    .required(),
+  .email({ tlds: { allow: false } })
+  .required();
+
+export const registrationSchema = Joi.object({
+  email: emailSchema,
   name: Joi.string().trim().required(),
   password: Joi.string().custom(checkPasswordLength).required(),
   inviteCode: Joi.string().required(),
+});
+
+export const loginSchema = Joi.object({
+  email: emailSchema,
+  // The length rule applies only when a password is chosen.
+  password: Joi.string().required(),
 });

@@ -8,12 +8,13 @@ const validSource = {
 };
 
 describe('loadEnv', () => {
-  it('returns the port as a number and defaults the log level to info', () => {
+  it('returns the port as a number and applies the defaults', () => {
     expect(loadEnv(validSource)).toEqual({
       PORT: 3000,
       MONGODB_URI: 'mongodb://127.0.0.1:27017/inventory',
       LOG_LEVEL: 'info',
       INVITE_CODE: 'warehouse-code-1',
+      COOKIE_SECURE: true,
     });
   });
 
@@ -43,5 +44,17 @@ describe('loadEnv', () => {
 
     expect(load).toThrow(/INVITE_CODE/);
     expect(load).not.toThrow(/fifteen-chars-x/);
+  });
+
+  it.each([
+    ['true', true],
+    ['false', false],
+    ['', true],
+  ])('reads COOKIE_SECURE="%s" as %s', (text, expected) => {
+    expect(loadEnv({ ...validSource, COOKIE_SECURE: text }).COOKIE_SECURE).toBe(expected);
+  });
+
+  it('rejects a COOKIE_SECURE that is not a boolean', () => {
+    expect(() => loadEnv({ ...validSource, COOKIE_SECURE: 'no' })).toThrow(/COOKIE_SECURE/);
   });
 });

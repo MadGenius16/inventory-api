@@ -1,9 +1,26 @@
-import { registerUser } from '../services/authService.js';
+import { createSessionCookieOptions, SESSION_COOKIE_NAME } from '../config/session.js';
+import { logInUser, registerUser } from '../services/authService.js';
 
-export const createRegisterHandler = ({ inviteCode }) => {
+export const createRegisterHandler = ({ inviteCode, cookieSecure }) => {
+  const cookieOptions = createSessionCookieOptions({ secure: cookieSecure });
+
   return async (req, res) => {
-    const user = await registerUser(req.body, { inviteCode });
+    const { user, sessionToken } = await registerUser(req.body, { inviteCode });
 
-    res.status(201).json(user);
+    res.cookie(SESSION_COOKIE_NAME, sessionToken, cookieOptions).status(201).json(user);
   };
+};
+
+export const createLoginHandler = ({ cookieSecure }) => {
+  const cookieOptions = createSessionCookieOptions({ secure: cookieSecure });
+
+  return async (req, res) => {
+    const { user, sessionToken } = await logInUser(req.body);
+
+    res.cookie(SESSION_COOKIE_NAME, sessionToken, cookieOptions).json(user);
+  };
+};
+
+export const showCurrentUser = (req, res) => {
+  res.json(req.user);
 };

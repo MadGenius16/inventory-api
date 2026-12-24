@@ -1,13 +1,28 @@
 import { json, Router } from 'express';
-import { createRegisterHandler } from '../controllers/authController.js';
+import {
+  createLoginHandler,
+  createRegisterHandler,
+  showCurrentUser,
+} from '../controllers/authController.js';
 import { validateBody } from '../middlewares/validateBodyMiddleware.js';
-import { registrationSchema } from '../validation/auth.js';
+import { loginSchema, registrationSchema } from '../validation/auth.js';
 
-export const createAuthRouter = ({ inviteCode }) => {
+export const createPublicAuthRouter = ({ inviteCode, cookieSecure }) => {
   const router = Router();
 
-  router.use(json());
-  router.post('/register', validateBody(registrationSchema), createRegisterHandler({ inviteCode }));
+  // The body is parsed per route, so that requests to other /auth paths reach
+  // authentication with their body unread.
+  router.post(
+    '/register',
+    json(),
+    validateBody(registrationSchema),
+    createRegisterHandler({ inviteCode, cookieSecure }),
+  );
+  router.post('/login', json(), validateBody(loginSchema), createLoginHandler({ cookieSecure }));
 
   return router;
 };
+
+export const protectedAuthRouter = Router();
+
+protectedAuthRouter.get('/me', showCurrentUser);

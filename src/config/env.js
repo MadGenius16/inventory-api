@@ -14,6 +14,7 @@ const envSchema = Joi.object({
     .empty('')
     .default('info'),
   INVITE_CODE: Joi.string().min(16).required(),
+  COOKIE_SECURE: Joi.boolean().empty('').default(true),
 });
 
 export const loadEnv = (source) => {

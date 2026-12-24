@@ -6,12 +6,12 @@ import { createLogger } from '../src/config/logger.js';
 import { errorHandlerMiddleware } from '../src/middlewares/errorHandlerMiddleware.js';
 
 describe('error responses', () => {
-  it('answers an unknown route with a JSON 404', async () => {
+  it('answers an unknown route without a Session with a JSON 401', async () => {
     const response = await request(createApp({ logger: createLogger('silent') })).get('/unknown');
 
-    expect(response.status).toBe(404);
+    expect(response.status).toBe(401);
     expect(response.body).toEqual({
-      error: { code: 'NOT_FOUND', message: 'Route not found' },
+      error: { code: 'UNAUTHENTICATED', message: 'Authentication is required' },
     });
   });
 
