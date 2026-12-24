@@ -1,6 +1,5 @@
 import { createSessionCookieOptions, SESSION_COOKIE_NAME } from '../config/session.js';
-import { logInUser, registerUser } from '../services/authService.js';
-import { endSession } from '../services/sessionService.js';
+import { logInUser, logOutUser, registerUser } from '../services/authService.js';
 
 export const createRegisterHandler = ({ inviteCode, cookieSecure }) => {
   const cookieOptions = createSessionCookieOptions({ secure: cookieSecure });
@@ -26,7 +25,7 @@ export const createLogoutHandler = ({ cookieSecure }) => {
   const cookieOptions = createSessionCookieOptions({ secure: cookieSecure });
 
   return async (req, res) => {
-    await endSession(req.cookies[SESSION_COOKIE_NAME]);
+    await logOutUser(req.cookies[SESSION_COOKIE_NAME]);
 
     res.clearCookie(SESSION_COOKIE_NAME, cookieOptions).status(204).end();
   };

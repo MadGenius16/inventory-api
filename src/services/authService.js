@@ -2,7 +2,7 @@ import { createHash, timingSafeEqual } from 'node:crypto';
 import createError from 'http-errors';
 import { User } from '../models/userModel.js';
 import { hashPassword, verifyPassword } from './passwordService.js';
-import { findSession, startSession } from './sessionService.js';
+import { endSession, findSession, startSession } from './sessionService.js';
 
 const DUPLICATE_KEY_ERROR = 11000;
 
@@ -62,6 +62,10 @@ export const logInUser = async ({ email, password }) => {
   const sessionToken = await startSession(user.id);
 
   return { user: representUser(user), sessionToken };
+};
+
+export const logOutUser = async (sessionToken) => {
+  await endSession(sessionToken);
 };
 
 export const findSessionUser = async (sessionToken) => {
