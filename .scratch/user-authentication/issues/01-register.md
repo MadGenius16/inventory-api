@@ -6,7 +6,7 @@ See `../spec.md`: API contracts, User, Configuration, Dependencies and structure
 
 **Blocked by:** None (can start immediately)
 
-**Status:** ready-for-agent
+**Status:** done
 
 - [ ] Valid `email`, `name`, `password` and `inviteCode` answer 201 with exactly `id`, `email` and `name`.
 - [ ] Email is trimmed and lowercased; name is trimmed and must not be empty.
