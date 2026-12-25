@@ -1,6 +1,7 @@
 import createError from 'http-errors';
 import mongoose from 'mongoose';
 import { DUPLICATE_KEY_ERROR } from '../config/database.js';
+import { Movement } from '../models/movementModel.js';
 import { Product } from '../models/productModel.js';
 import { fromStoredQuantity } from './quantityService.js';
 
@@ -59,6 +60,20 @@ export const findProduct = async (id, session) => {
   }
 
   return product;
+};
+
+export const deleteProduct = async (id) => {
+  // A Movement recorded at the same moment changes the same Product, so the MongoDB driver
+  // runs this function again and it finds that Movement.
+  await mongoose.connection.transaction(async (session) => {
+    const product = await findProduct(id, session);
+
+    if (await Movement.exists({ productId: product.id }).session(session)) {
+      throw createError(409, 'Product has Movements', { errorCode: 'PRODUCT_HAS_MOVEMENTS' });
+    }
+
+    await Product.deleteOne({ _id: product.id }, { session });
+  });
 };
 
 // The difference may be negative. The Product must be known to exist.

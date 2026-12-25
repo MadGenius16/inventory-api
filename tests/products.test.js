@@ -1,4 +1,4 @@
-import { MongoMemoryServer } from 'mongodb-memory-server';
+import { MongoMemoryReplSet } from 'mongodb-memory-server';
 import request from 'supertest';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { createApp } from '../src/app.js';
@@ -17,6 +17,10 @@ const flour = { name: 'Борошно', sku: 'FL-01', unit: 'kg' };
 
 const forbiddenBody = {
   error: { code: 'FORBIDDEN', message: 'This action requires an Admin' },
+};
+
+const productNotFoundBody = {
+  error: { code: 'PRODUCT_NOT_FOUND', message: 'Product not found' },
 };
 
 describe('Products', () => {
@@ -42,7 +46,8 @@ describe('Products', () => {
   };
 
   beforeAll(async () => {
-    mongoServer = await MongoMemoryServer.create();
+    // Transactions need a replica set.
+    mongoServer = await MongoMemoryReplSet.create();
     await connectDatabase(mongoServer.getUri(), logger);
 
     app = createApp({ logger, inviteCode: INVITE_CODE });
@@ -65,6 +70,7 @@ describe('Products', () => {
       ['get', '/products'],
       ['post', '/products'],
       ['patch', `/products/${UNKNOWN_ID}`],
+      ['delete', `/products/${UNKNOWN_ID}`],
     ])('answers 401 to %s %s without a Session', async (method, path) => {
       const response = await request(app)[method](path);
 
@@ -312,9 +318,7 @@ describe('Products', () => {
       const response = await renameProduct(id, { name: 'Борошно' });
 
       expect(response.status).toBe(404);
-      expect(response.body).toEqual({
-        error: { code: 'PRODUCT_NOT_FOUND', message: 'Product not found' },
-      });
+      expect(response.body).toEqual(productNotFoundBody);
     });
 
     it('answers 403 to a User who is not an Admin, before anything else', async () => {
@@ -330,6 +334,136 @@ describe('Products', () => {
         expect(response.body).toEqual(forbiddenBody);
       }
       expect(list.body).toEqual([product]);
+    });
+  });
+
+  describe('deleting', () => {
+    const productHasMovementsBody = {
+      error: { code: 'PRODUCT_HAS_MOVEMENTS', message: 'Product has Movements' },
+    };
+
+    const deleteProduct = (id, cookie = adminCookie) => {
+      return request(app).delete(`/products/${id}`).set('Cookie', cookie);
+    };
+
+    const recordMovement = (id, type, quantity) => {
+      return request(app)
+        .post(`/products/${id}/movements`)
+        .set('Cookie', userCookie)
+        .send({ type, quantity });
+    };
+
+    const getListedProducts = async () => {
+      const response = await request(app).get('/products').set('Cookie', userCookie);
+
+      return response.body;
+    };
+
+    it('removes only that Product from the list', async () => {
+      const { body: product } = await createProduct({ sku: 'FL-01' });
+      const { body: other } = await createProduct({ sku: 'FL-02' });
+
+      const response = await deleteProduct(product.id);
+
+      expect(response.status).toBe(204);
+      expect(response.body).toEqual({});
+      expect(await getListedProducts()).toEqual([other]);
+    });
+
+    it('frees the SKU', async () => {
+      const { body: product } = await createProduct();
+      await deleteProduct(product.id);
+
+      const response = await createProduct();
+
+      expect(response.status).toBe(201);
+      expect(response.body.id).not.toBe(product.id);
+    });
+
+    it('answers 409 to a Product with Movements and leaves it and its history unchanged', async () => {
+      const { body: product } = await createProduct();
+      const { body: movement } = await recordMovement(product.id, 'receipt', 5);
+
+      const response = await deleteProduct(product.id);
+      const history = await request(app)
+        .get(`/products/${product.id}/movements`)
+        .set('Cookie', userCookie);
+
+      expect(response.status).toBe(409);
+      expect(response.body).toEqual(productHasMovementsBody);
+      expect(await getListedProducts()).toEqual([{ ...product, stockLevel: 5 }]);
+      expect(history.body.movements).toEqual([movement]);
+    });
+
+    it('answers 409 to a Product with Movements even if its Stock Level is zero', async () => {
+      const { body: product } = await createProduct();
+      await recordMovement(product.id, 'receipt', 5);
+      await recordMovement(product.id, 'withdrawal', 5);
+
+      const response = await deleteProduct(product.id);
+
+      expect(response.status).toBe(409);
+      expect(response.body).toEqual(productHasMovementsBody);
+      expect(await getListedProducts()).toEqual([product]);
+    });
+
+    it('lets only one of a deletion and a simultaneous Movement succeed', async () => {
+      // Repeated, because which request wins depends on timing.
+      for (let round = 0; round < 30; round += 1) {
+        const { body: product } = await createProduct({ sku: `RACE-${round}` });
+
+        const [deletion, movement] = await Promise.all([
+          deleteProduct(product.id),
+          recordMovement(product.id, 'receipt', 1),
+        ]);
+        const isListed = (await getListedProducts()).some(({ id }) => id === product.id);
+
+        if (deletion.status === 204) {
+          expect(movement.status).toBe(404);
+          expect(movement.body).toEqual(productNotFoundBody);
+          expect(isListed).toBe(false);
+        } else {
+          expect(deletion.status).toBe(409);
+          expect(deletion.body).toEqual(productHasMovementsBody);
+          expect(movement.status).toBe(201);
+          expect(isListed).toBe(true);
+        }
+      }
+    });
+
+    it('answers 404 to an already deleted Product', async () => {
+      const { body: product } = await createProduct();
+      await deleteProduct(product.id);
+
+      const response = await deleteProduct(product.id);
+
+      expect(response.status).toBe(404);
+      expect(response.body).toEqual(productNotFoundBody);
+    });
+
+    it.each([
+      ['an unknown id', UNKNOWN_ID],
+      ['a malformed id', 'flour'],
+      // Mongoose would cast any 12 characters to an ObjectId.
+      ['a malformed id of 12 characters', 'flour-flour1'],
+    ])('answers 404 to %s', async (_description, id) => {
+      const response = await deleteProduct(id);
+
+      expect(response.status).toBe(404);
+      expect(response.body).toEqual(productNotFoundBody);
+    });
+
+    it('answers 403 to a User who is not an Admin, before looking up the Product', async () => {
+      const { body: product } = await createProduct();
+
+      const existing = await deleteProduct(product.id, userCookie);
+      const unknown = await deleteProduct(UNKNOWN_ID, userCookie);
+
+      for (const response of [existing, unknown]) {
+        expect(response.status).toBe(403);
+        expect(response.body).toEqual(forbiddenBody);
+      }
+      expect(await getListedProducts()).toEqual([product]);
     });
   });
 });

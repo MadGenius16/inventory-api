@@ -2,6 +2,7 @@ import { json, Router } from 'express';
 import { handleMovementRecording, showMovements } from '../controllers/movementController.js';
 import {
   handleProductCreation,
+  handleProductDeletion,
   handleProductRenaming,
   showProducts,
 } from '../controllers/productController.js';
@@ -28,6 +29,7 @@ productRouter.patch(
   validateBody(productRenamingSchema),
   handleProductRenaming,
 );
+productRouter.delete('/:id', authorizeAdminMiddleware, handleProductDeletion);
 productRouter.post(
   '/:id/movements',
   json(),
