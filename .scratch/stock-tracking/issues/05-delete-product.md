@@ -4,7 +4,7 @@
 
 **Blocked by:** 03 (Record Receipts and Withdrawals)
 
-**Status:** ready-for-agent
+**Status:** done
 
 - [ ] `DELETE /products/:id` answers 204, and the Product disappears from the list.
 - [ ] The SKU of a deleted Product can be used again.
