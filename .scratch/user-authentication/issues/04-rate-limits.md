@@ -6,7 +6,7 @@ See `../spec.md`: Rate limiting, API contracts, Configuration.
 
 **Blocked by:** 02 (Log in and protect every endpoint)
 
-**Status:** ready-for-agent
+**Status:** done
 
 - [ ] After 20 failed logins within 15 minutes, further logins from that IP address answer 429. Successful logins do not count.
 - [ ] After 10 registration attempts within an hour, whatever their outcome, further ones from that IP address answer 429.
