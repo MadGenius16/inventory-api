@@ -4,7 +4,7 @@
 
 **Blocked by:** None (can start immediately)
 
-**Status:** ready-for-agent
+**Status:** done
 
 - [ ] Registration, login and `GET /auth/me` return `role`.
 - [ ] A newly registered User has the role `user`, even if the registration request contains another role.
