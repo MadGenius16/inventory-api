@@ -9,6 +9,8 @@ import { createCapturingLogger } from './helpers/capturingLogger.js';
 
 // The first run may have to download the MongoDB binary.
 const SETUP_TIMEOUT_MS = 300_000;
+// Each login hashes a password, so 20 of them exceed the default 5 seconds on a busy CPU.
+const TEST_TIMEOUT_MS = 30_000;
 
 const INVITE_CODE = 'warehouse-code-1';
 const FIFTEEN_MINUTES_MS = 900_000;
@@ -20,7 +22,7 @@ const tooManyRequestsBody = {
   error: { code: 'TOO_MANY_REQUESTS', message: 'Too many attempts, try again later' },
 };
 
-describe('rate limits', () => {
+describe('rate limits', { timeout: TEST_TIMEOUT_MS }, () => {
   let app;
   let mongoServer;
 
