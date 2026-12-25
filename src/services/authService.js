@@ -1,17 +1,16 @@
 import { createHash, timingSafeEqual } from 'node:crypto';
 import createError from 'http-errors';
+import { DUPLICATE_KEY_ERROR } from '../config/database.js';
 import { User } from '../models/userModel.js';
 import { hashPassword, verifyPassword } from './passwordService.js';
 import { endSession, findSession, startSession } from './sessionService.js';
-
-const DUPLICATE_KEY_ERROR = 11000;
 
 const sha256 = (text) => createHash('sha256').update(text).digest();
 
 // Hashing gives both values the equal length that timingSafeEqual requires.
 const isSameSecret = (first, second) => timingSafeEqual(sha256(first), sha256(second));
 
-const representUser = ({ id, email, name }) => ({ id, email, name });
+const representUser = ({ id, email, name, role }) => ({ id, email, name, role });
 
 const createUser = async (fields) => {
   try {
@@ -62,6 +61,13 @@ export const logInUser = async ({ email, password }) => {
   const sessionToken = await startSession(user.id);
 
   return { user: representUser(user), sessionToken };
+};
+
+// Returns whether a User with this email exists. The email must be normalized.
+export const makeUserAdmin = async (email) => {
+  const { matchedCount } = await User.updateOne({ email }, { role: 'admin' });
+
+  return matchedCount === 1;
 };
 
 export const logOutUser = async (sessionToken) => {

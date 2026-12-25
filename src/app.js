@@ -6,6 +6,7 @@ import { notFoundMiddleware } from './middlewares/notFoundMiddleware.js';
 import { createRequestLogger } from './middlewares/requestLoggerMiddleware.js';
 import { createProtectedAuthRouter, createPublicAuthRouter } from './routers/authRouter.js';
 import { healthRouter } from './routers/healthRouter.js';
+import { productRouter } from './routers/productRouter.js';
 
 export const createApp = ({ logger, inviteCode, cookieSecure = true, trustProxy = 0 }) => {
   const app = express();
@@ -30,6 +31,7 @@ export const createApp = ({ logger, inviteCode, cookieSecure = true, trustProxy 
   app.use(authenticateMiddleware);
 
   app.use('/auth', createProtectedAuthRouter({ cookieSecure }));
+  app.use('/products', productRouter);
 
   app.use(notFoundMiddleware);
   app.use(errorHandlerMiddleware);

@@ -12,7 +12,7 @@ const checkPasswordLength = (password, helpers) => {
     : helpers.error('any.invalid');
 };
 
-const emailSchema = Joi.string()
+export const emailSchema = Joi.string()
   .trim()
   .lowercase()
   // Joi's bundled list of top-level domains goes out of date, so any is allowed.

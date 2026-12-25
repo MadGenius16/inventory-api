@@ -48,7 +48,7 @@ describe('POST /auth/register', () => {
     await mongoServer?.stop();
   });
 
-  it('registers a User and answers with exactly their id, email and name', async () => {
+  it('registers a User and answers with exactly their id, email, name and role', async () => {
     const response = await register();
 
     expect(response.status).toBe(201);
@@ -56,7 +56,15 @@ describe('POST /auth/register', () => {
       id: expect.stringMatching(/^[0-9a-f]{24}$/),
       email: 'olena@example.com',
       name: 'Olena',
+      role: 'user',
     });
+  });
+
+  it('ignores a role sent by the client', async () => {
+    const response = await register({ role: 'admin' });
+
+    expect(response.status).toBe(201);
+    expect(response.body.role).toBe('user');
   });
 
   it('trims and lowercases the email and trims the name', async () => {
