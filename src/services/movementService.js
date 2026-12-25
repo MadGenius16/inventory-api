@@ -6,7 +6,15 @@ import { fromStoredQuantity, toStoredQuantity } from './quantityService.js';
 
 const PAGE_SIZE = 50;
 
-const representMovement = ({ id, type, quantity, comment, author, createdAt }) => {
+const representCorrection = ({ previousQuantity, correctedBy, correctedAt }) => {
+  return {
+    previousQuantity: fromStoredQuantity(previousQuantity),
+    correctedBy: { id: correctedBy.id, name: correctedBy.name },
+    correctedAt,
+  };
+};
+
+const representMovement = ({ id, type, quantity, comment, author, createdAt, corrections }) => {
   return {
     id,
     type,
@@ -14,7 +22,7 @@ const representMovement = ({ id, type, quantity, comment, author, createdAt }) =
     comment,
     author: { id: author.id, name: author.name },
     createdAt,
-    corrections: [],
+    corrections: corrections.map(representCorrection),
   };
 };
 
@@ -24,16 +32,33 @@ const checkQuantitySuitsUnit = (quantity, unit) => {
   }
 };
 
+// Returns the stored Movement, not its representation.
+const findMovement = async (id, productId, session) => {
+  const movement = mongoose.isObjectIdOrHexString(id)
+    ? await Movement.findOne({ _id: id, productId }).session(session)
+    : null;
+
+  if (!movement) {
+    throw createError(404, 'Movement not found', { errorCode: 'MOVEMENT_NOT_FOUND' });
+  }
+
+  return movement;
+};
+
+// How much a Movement with this quantity changes the Stock Level.
+const toStockDifference = (type, storedQuantity) => {
+  return type === 'receipt' ? storedQuantity : -storedQuantity;
+};
+
 export const recordMovement = async (productId, { type, quantity, comment }, author) => {
   const storedQuantity = toStoredQuantity(quantity);
-  const storedDifference = type === 'receipt' ? storedQuantity : -storedQuantity;
 
   // The MongoDB driver runs this function again when a simultaneous request changes the same Product.
   const movement = await mongoose.connection.transaction(async (session) => {
     const product = await findProduct(productId, session);
 
     checkQuantitySuitsUnit(quantity, product.unit);
-    await changeStockLevel(product.id, storedDifference, session);
+    await changeStockLevel(product.id, toStockDifference(type, storedQuantity), session);
 
     const [createdMovement] = await Movement.create(
       [
@@ -49,6 +74,40 @@ export const recordMovement = async (productId, { type, quantity, comment }, aut
     );
 
     return createdMovement;
+  });
+
+  return representMovement(movement);
+};
+
+export const correctMovement = async (productId, movementId, quantity, admin) => {
+  const storedQuantity = toStoredQuantity(quantity);
+
+  // The MongoDB driver runs this function again when a simultaneous request changes the same
+  // Movement or Product, so the difference is always counted from the latest quantity.
+  const movement = await mongoose.connection.transaction(async (session) => {
+    const product = await findProduct(productId, session);
+    const foundMovement = await findMovement(movementId, product.id, session);
+    const { type, quantity: previousStoredQuantity } = foundMovement;
+
+    checkQuantitySuitsUnit(quantity, product.unit);
+
+    if (storedQuantity === previousStoredQuantity) {
+      return foundMovement;
+    }
+
+    await changeStockLevel(
+      product.id,
+      toStockDifference(type, storedQuantity - previousStoredQuantity),
+      session,
+    );
+
+    foundMovement.quantity = storedQuantity;
+    foundMovement.corrections.push({
+      previousQuantity: previousStoredQuantity,
+      correctedBy: { id: admin.id, name: admin.name },
+    });
+
+    return foundMovement.save({ session });
   });
 
   return representMovement(movement);

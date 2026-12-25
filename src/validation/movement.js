@@ -5,13 +5,15 @@ const MAX_QUANTITY = 1_000_000;
 const MAX_DECIMAL_PLACES = 3;
 
 // Whether the quantity suits the Product's unit is checked in movementService.
-const quantitySchema = Joi.number()
+const correctedQuantitySchema = Joi.number()
   // Without strict, Joi would round extra decimal places and accept strings.
   .strict()
-  .greater(0)
+  .min(0)
   .max(MAX_QUANTITY)
   .precision(MAX_DECIMAL_PLACES)
   .required();
+
+const recordedQuantitySchema = correctedQuantitySchema.greater(0);
 
 const commentSchema = Joi.string()
   .trim()
@@ -24,9 +26,11 @@ export const movementRecordingSchema = Joi.object({
   type: Joi.string()
     .valid(...MOVEMENT_TYPES)
     .required(),
-  quantity: quantitySchema,
+  quantity: recordedQuantitySchema,
   comment: commentSchema,
 });
+
+export const movementCorrectionSchema = Joi.object({ quantity: correctedQuantitySchema });
 
 export const movementListingSchema = Joi.object({
   page: Joi.number().integer().min(1).default(1),
