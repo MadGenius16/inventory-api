@@ -86,7 +86,18 @@ describe('Sessions', () => {
         id: login.body.id,
         email: 'olena@example.com',
         name: 'Olena',
+        role: 'user',
       });
+    });
+
+    it('treats a stored User without a role as an ordinary User', async () => {
+      await User.collection.updateOne({ email: olena.email }, { $unset: { role: '' } });
+
+      const login = await logIn(olena);
+      const response = await showCurrentUser(getCookie(login));
+
+      expect(login.body.role).toBe('user');
+      expect(response.body.role).toBe('user');
     });
 
     it('logs a User in when they register', async () => {

@@ -57,7 +57,7 @@ describe('POST /auth/login', () => {
     await mongoServer?.stop();
   });
 
-  it('answers correct credentials with exactly the id, email and name of the User', async () => {
+  it('answers correct credentials with exactly the id, email, name and role of the User', async () => {
     const response = await logIn();
 
     expect(response.status).toBe(200);
@@ -65,6 +65,7 @@ describe('POST /auth/login', () => {
       id: registeredUser.id,
       email: 'olena@example.com',
       name: 'Olena',
+      role: 'user',
     });
   });
 

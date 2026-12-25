@@ -8,6 +8,7 @@
   "scripts": {
     "start": "node src/server.js",
     "dev": "node --watch src/server.js | pino-pretty",
+    "make-admin": "node src/scripts/makeAdmin.js",
     "test": "vitest run",
     "test:watch": "vitest",
     "lint": "eslint .",
