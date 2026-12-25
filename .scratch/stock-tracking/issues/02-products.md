@@ -4,7 +4,7 @@
 
 **Blocked by:** 01 (Roles and the command that makes a User an Admin)
 
-**Status:** ready-for-agent
+**Status:** done
 
 - [ ] `POST /products` creates a Product with a Stock Level of zero and answers 201 with its `id`, `name`, `sku`, `unit` and `stockLevel`.
 - [ ] `GET /products` returns all Products, including those with a Stock Level of zero, to every User.
