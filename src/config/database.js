@@ -7,6 +7,10 @@ export const connectDatabase = async (uri, logger) => {
   mongoose.connection.on('disconnected', () => logger.warn('Database disconnected'));
 
   await mongoose.connect(uri, { serverSelectionTimeoutMS: CONNECT_TIMEOUT_MS });
+
+  // Mongoose builds indexes in the background. Without waiting for them, the
+  // server could accept duplicates or keep running after a failed build.
+  await Promise.all(Object.values(mongoose.models).map((model) => model.init()));
 };
 
 export const disconnectDatabase = async () => {

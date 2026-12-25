@@ -10,12 +10,12 @@ describe('request logging', () => {
     await request(createApp({ logger }))
       .get('/unknown')
       .set('Authorization', 'Bearer secret-token')
-      .set('Cookie', 'session=secret-cookie');
+      .set('Cookie', 'other=secret-cookie');
 
     expect(lines).toHaveLength(1);
     expect(JSON.parse(lines[0])).toMatchObject({
       req: { method: 'GET', url: '/unknown' },
-      res: { statusCode: 404 },
+      res: { statusCode: 401 },
     });
     expect(lines[0]).not.toContain('secret-token');
     expect(lines[0]).not.toContain('secret-cookie');
@@ -29,7 +29,7 @@ describe('request logging', () => {
     expect(lines).toHaveLength(1);
     expect(JSON.parse(lines[0])).toMatchObject({
       req: { method: 'POST', url: '/health' },
-      res: { statusCode: 404 },
+      res: { statusCode: 401 },
     });
   });
 });

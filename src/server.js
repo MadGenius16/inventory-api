@@ -6,8 +6,9 @@ import { createLogger } from './config/logger.js';
 
 let logger = createLogger('info');
 
-const startServer = (port) => {
-  const server = createApp({ logger }).listen(port, (err) => {
+const startServer = ({ port, inviteCode, cookieSecure, trustProxy }) => {
+  const app = createApp({ logger, inviteCode, cookieSecure, trustProxy });
+  const server = app.listen(port, (err) => {
     if (err) {
       logger.fatal({ err }, 'Server failed to start');
       process.exit(1);
@@ -34,7 +35,12 @@ try {
   logger = createLogger(env.LOG_LEVEL);
 
   await connectDatabase(env.MONGODB_URI, logger);
-  startServer(env.PORT);
+  startServer({
+    port: env.PORT,
+    inviteCode: env.INVITE_CODE,
+    cookieSecure: env.COOKIE_SECURE,
+    trustProxy: env.TRUST_PROXY,
+  });
 } catch (err) {
   logger.fatal({ err }, 'Server failed to start');
   process.exit(1);
