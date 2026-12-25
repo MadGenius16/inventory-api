@@ -4,7 +4,7 @@
 
 **Blocked by:** 03 (Record Receipts and Withdrawals)
 
-**Status:** ready-for-agent
+**Status:** done
 
 - [ ] `GET /products/:id/movements` returns `movements`, `page`, `pageSize` and `total` to every User, and contains only the Movements of that Product.
 - [ ] Movements are sorted from newest to oldest, with a stable order for equal times, so that no Movement repeats or is missing across pages.
