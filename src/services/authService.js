@@ -1,10 +1,9 @@
 import { createHash, timingSafeEqual } from 'node:crypto';
 import createError from 'http-errors';
+import { DUPLICATE_KEY_ERROR } from '../config/database.js';
 import { User } from '../models/userModel.js';
 import { hashPassword, verifyPassword } from './passwordService.js';
 import { endSession, findSession, startSession } from './sessionService.js';
-
-const DUPLICATE_KEY_ERROR = 11000;
 
 const sha256 = (text) => createHash('sha256').update(text).digest();
 
