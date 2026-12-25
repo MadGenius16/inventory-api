@@ -14,7 +14,7 @@ const INVITE_CODE = 'warehouse-code-1';
 const credentials = { email: 'olena@example.com', password: 'correct horse' };
 
 describe('POST /auth/login', () => {
-  const app = createApp({ logger: createLogger('silent'), inviteCode: INVITE_CODE });
+  let app;
   let mongoServer;
   let registeredUser;
 
@@ -42,6 +42,8 @@ describe('POST /auth/login', () => {
   }, SETUP_TIMEOUT_MS);
 
   beforeEach(async () => {
+    // A new instance for each test, so that rate limits do not carry over.
+    app = createApp({ logger: createLogger('silent'), inviteCode: INVITE_CODE });
     await User.deleteMany();
 
     const response = await request(app)

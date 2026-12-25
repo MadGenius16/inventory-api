@@ -15,6 +15,7 @@ describe('loadEnv', () => {
       LOG_LEVEL: 'info',
       INVITE_CODE: 'warehouse-code-1',
       COOKIE_SECURE: true,
+      TRUST_PROXY: 0,
     });
   });
 
@@ -56,5 +57,17 @@ describe('loadEnv', () => {
 
   it('rejects a COOKIE_SECURE that is not a boolean', () => {
     expect(() => loadEnv({ ...validSource, COOKIE_SECURE: 'no' })).toThrow(/COOKIE_SECURE/);
+  });
+
+  it.each([
+    ['2', 2],
+    ['0', 0],
+    ['', 0],
+  ])('reads TRUST_PROXY="%s" as %i', (text, expected) => {
+    expect(loadEnv({ ...validSource, TRUST_PROXY: text }).TRUST_PROXY).toBe(expected);
+  });
+
+  it.each(['true', '-1', '1.5', '10.0.0.1'])('rejects TRUST_PROXY="%s"', (text) => {
+    expect(() => loadEnv({ ...validSource, TRUST_PROXY: text })).toThrow(/TRUST_PROXY/);
   });
 });

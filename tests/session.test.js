@@ -38,7 +38,7 @@ const getCookieAttributes = (response) => {
 
 describe('Sessions', () => {
   const { lines, logger } = createCapturingLogger();
-  const app = createApp({ logger, inviteCode: INVITE_CODE });
+  let app;
   let mongoServer;
 
   const register = (credentials, name) => {
@@ -59,6 +59,8 @@ describe('Sessions', () => {
   }, SETUP_TIMEOUT_MS);
 
   beforeEach(async () => {
+    // A new instance for each test, so that rate limits do not carry over.
+    app = createApp({ logger, inviteCode: INVITE_CODE });
     await User.deleteMany();
     await Session.deleteMany();
     await register(olena, 'Olena');

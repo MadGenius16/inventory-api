@@ -22,7 +22,7 @@ const validBody = {
 
 describe('POST /auth/register', () => {
   const { lines, logger } = createCapturingLogger();
-  const app = createApp({ logger, inviteCode: INVITE_CODE });
+  let app;
   let mongoServer;
 
   const register = (overrides) => {
@@ -37,6 +37,8 @@ describe('POST /auth/register', () => {
   }, SETUP_TIMEOUT_MS);
 
   beforeEach(async () => {
+    // A new instance for each test, so that rate limits do not carry over.
+    app = createApp({ logger, inviteCode: INVITE_CODE });
     lines.length = 0;
     await User.deleteMany();
   });

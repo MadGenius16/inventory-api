@@ -6,8 +6,9 @@ import { createLogger } from './config/logger.js';
 
 let logger = createLogger('info');
 
-const startServer = ({ port, inviteCode, cookieSecure }) => {
-  const server = createApp({ logger, inviteCode, cookieSecure }).listen(port, (err) => {
+const startServer = ({ port, inviteCode, cookieSecure, trustProxy }) => {
+  const app = createApp({ logger, inviteCode, cookieSecure, trustProxy });
+  const server = app.listen(port, (err) => {
     if (err) {
       logger.fatal({ err }, 'Server failed to start');
       process.exit(1);
@@ -38,6 +39,7 @@ try {
     port: env.PORT,
     inviteCode: env.INVITE_CODE,
     cookieSecure: env.COOKIE_SECURE,
+    trustProxy: env.TRUST_PROXY,
   });
 } catch (err) {
   logger.fatal({ err }, 'Server failed to start');
