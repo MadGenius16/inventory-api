@@ -57,6 +57,7 @@ describe('rate limits', () => {
   });
 
   afterEach(() => {
+    vi.restoreAllMocks();
     vi.useRealTimers();
   });
 
@@ -100,6 +101,16 @@ describe('rate limits', () => {
     expect(await repeat(5, () => logIn())).toEqual(Array(5).fill(200));
     expect((await logIn({ password: 'wrong horse' })).status).toBe(401);
     expect((await logIn()).status).toBe(429);
+  });
+
+  it('does not count logins that fail because of a server error', async () => {
+    await register();
+    const findOne = vi.spyOn(User, 'findOne').mockRejectedValue(new Error('database is down'));
+
+    expect(await repeat(20, () => logIn())).toEqual(Array(20).fill(500));
+
+    findOne.mockRestore();
+    expect((await logIn()).status).toBe(200);
   });
 
   it('allows logins again 15 minutes after the first failed one', async () => {

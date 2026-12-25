@@ -23,6 +23,9 @@ export const createLoginRateLimiter = ({ logger }) => {
     windowMs: 15 * MINUTE_MS,
     limit: 20,
     skipSuccessfulRequests: true,
+    // Server errors are not counted either. Otherwise a database outage would
+    // keep everyone at the same IP address locked out after it ends.
+    requestWasSuccessful: (req, res) => res.statusCode < 400 || res.statusCode >= 500,
   });
 };
 
