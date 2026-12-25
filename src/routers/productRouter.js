@@ -1,5 +1,5 @@
 import { json, Router } from 'express';
-import { handleMovementRecording } from '../controllers/movementController.js';
+import { handleMovementRecording, showMovements } from '../controllers/movementController.js';
 import {
   handleProductCreation,
   handleProductRenaming,
@@ -7,7 +7,8 @@ import {
 } from '../controllers/productController.js';
 import { authorizeAdminMiddleware } from '../middlewares/authorizeAdminMiddleware.js';
 import { validateBody } from '../middlewares/validateBodyMiddleware.js';
-import { movementRecordingSchema } from '../validation/movement.js';
+import { validateQuery } from '../middlewares/validateQueryMiddleware.js';
+import { movementListingSchema, movementRecordingSchema } from '../validation/movement.js';
 import { productCreationSchema, productRenamingSchema } from '../validation/product.js';
 
 export const productRouter = Router();
@@ -33,3 +34,4 @@ productRouter.post(
   validateBody(movementRecordingSchema),
   handleMovementRecording,
 );
+productRouter.get('/:id/movements', validateQuery(movementListingSchema), showMovements);

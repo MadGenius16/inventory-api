@@ -16,4 +16,7 @@ const movementSchema = new mongoose.Schema({
   createdAt: { type: Date, required: true, default: Date.now },
 });
 
+// Supports the history of one Product in its sort order.
+movementSchema.index({ productId: 1, createdAt: -1, _id: -1 });
+
 export const Movement = mongoose.model('Movement', movementSchema);

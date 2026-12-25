@@ -27,3 +27,7 @@ export const movementRecordingSchema = Joi.object({
   quantity: quantitySchema,
   comment: commentSchema,
 });
+
+export const movementListingSchema = Joi.object({
+  page: Joi.number().integer().min(1).default(1),
+});

@@ -1,6 +1,6 @@
 import { MongoMemoryReplSet } from 'mongodb-memory-server';
 import request from 'supertest';
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createApp } from '../src/app.js';
 import { connectDatabase, disconnectDatabase } from '../src/config/database.js';
 import { createLogger } from '../src/config/logger.js';
@@ -50,6 +50,10 @@ describe('Movements', () => {
 
   const withdraw = (quantity) => recordMovement({ type: 'withdrawal', quantity });
 
+  const getHistory = (query = {}, { id = product.id, cookie = user.cookie } = {}) => {
+    return request(app).get(`/products/${id}/movements`).set('Cookie', cookie).query(query);
+  };
+
   const getStockLevel = async (id = product.id) => {
     const response = await request(app).get('/products').set('Cookie', user.cookie);
 
@@ -70,6 +74,10 @@ describe('Movements', () => {
   beforeEach(async () => {
     await Product.deleteMany();
     product = await createProduct();
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
   });
 
   afterAll(async () => {
@@ -284,6 +292,121 @@ describe('Movements', () => {
     });
   });
 
+  describe('history', () => {
+    it('returns only the Movements of the Product, from newest to oldest', async () => {
+      const other = await createProduct({ sku: 'SG-01' });
+      const receipt = await recordMovement({ type: 'receipt', quantity: 10, comment: 'Delivery' });
+      await recordMovement({ type: 'receipt', quantity: 7 }, { id: other.id });
+      const withdrawal = await recordMovement(
+        { type: 'withdrawal', quantity: 2.5 },
+        { cookie: admin.cookie },
+      );
+
+      const response = await getHistory();
+
+      expect(response.status).toBe(200);
+      expect(response.body).toEqual({
+        movements: [
+          {
+            id: withdrawal.body.id,
+            type: 'withdrawal',
+            quantity: 2.5,
+            comment: null,
+            author: { id: admin.id, name: 'Petro' },
+            createdAt: withdrawal.body.createdAt,
+            corrections: [],
+          },
+          {
+            id: receipt.body.id,
+            type: 'receipt',
+            quantity: 10,
+            comment: 'Delivery',
+            author: { id: user.id, name: 'Olena' },
+            createdAt: receipt.body.createdAt,
+            corrections: [],
+          },
+        ],
+        page: 1,
+        pageSize: 50,
+        total: 2,
+      });
+    });
+
+    it('splits Movements recorded at the same time into pages without repeats or gaps', async () => {
+      vi.useFakeTimers({ toFake: ['Date'], now: Date.now() });
+
+      const recordedIds = [];
+
+      for (let count = 0; count < 51; count += 1) {
+        const { body } = await receive(1);
+        recordedIds.push(body.id);
+      }
+
+      const newestFirst = recordedIds.toReversed();
+      const first = await getHistory();
+      const second = await getHistory({ page: 2 });
+      const third = await getHistory({ page: 3 });
+
+      expect(first.body).toMatchObject({ page: 1, pageSize: 50, total: 51 });
+      expect(first.body.movements.map(({ id }) => id)).toEqual(newestFirst.slice(0, 50));
+      expect(second.body).toMatchObject({ page: 2, pageSize: 50, total: 51 });
+      expect(second.body.movements.map(({ id }) => id)).toEqual(newestFirst.slice(50));
+      expect(third.status).toBe(200);
+      expect(third.body).toEqual({ movements: [], page: 3, pageSize: 50, total: 51 });
+    });
+
+    it('is empty for a Product without Movements', async () => {
+      const response = await getHistory();
+
+      expect(response.status).toBe(200);
+      expect(response.body).toEqual({ movements: [], page: 1, pageSize: 50, total: 0 });
+    });
+
+    it('does not contain a rejected Withdrawal', async () => {
+      const receipt = await receive(1);
+      await withdraw(2);
+
+      const response = await getHistory();
+
+      expect(response.body.total).toBe(1);
+      expect(response.body.movements).toEqual([receipt.body]);
+    });
+
+    it('keeps showing the author after that User is deleted', async () => {
+      const author = await register('taras@example.com', 'Taras');
+      await recordMovement({ type: 'receipt', quantity: 1 }, { cookie: author.cookie });
+      await User.deleteOne({ email: 'taras@example.com' });
+
+      const response = await getHistory();
+
+      expect(response.body.movements[0].author).toEqual({ id: author.id, name: 'Taras' });
+    });
+
+    it('accepts the largest safe page number', async () => {
+      const response = await getHistory({ page: Number.MAX_SAFE_INTEGER });
+
+      expect(response.status).toBe(200);
+      expect(response.body.movements).toEqual([]);
+    });
+
+    it.each([
+      ['zero', '0'],
+      ['a negative number', '-1'],
+      ['a fraction', '1.5'],
+      ['text', 'first'],
+      ['an empty value', ''],
+      ['a number too large to be exact', '9007199254740993'],
+      ['several values', ['1', '2']],
+    ])('rejects a page that is %s', async (_description, page) => {
+      const response = await getHistory({ page });
+
+      expect(response.status).toBe(400);
+      expect(response.body).toEqual({
+        error: { code: 'VALIDATION_ERROR', message: 'Invalid query parameters: page' },
+      });
+    });
+  });
+
   describe('access', () => {
     it('answers 401 without a Session', async () => {
       const response = await request(app)
@@ -295,18 +418,30 @@ describe('Movements', () => {
       expect(await getStockLevel()).toBe(0);
     });
 
+    it('answers 401 to reading the history without a Session', async () => {
+      const response = await request(app).get(`/products/${product.id}/movements`);
+
+      expect(response.status).toBe(401);
+      expect(response.body.error.code).toBe('UNAUTHENTICATED');
+    });
+
     it.each([
       ['an unknown id', UNKNOWN_ID],
       ['a malformed id', 'flour'],
       // Mongoose would cast any 12 characters to an ObjectId.
       ['a malformed id of 12 characters', 'flour-flour1'],
     ])('answers 404 to %s', async (_description, id) => {
-      const response = await recordMovement({ type: 'receipt', quantity: 1 }, { id });
+      const responses = [
+        await recordMovement({ type: 'receipt', quantity: 1 }, { id }),
+        await getHistory({}, { id }),
+      ];
 
-      expect(response.status).toBe(404);
-      expect(response.body).toEqual({
-        error: { code: 'PRODUCT_NOT_FOUND', message: 'Product not found' },
-      });
+      for (const response of responses) {
+        expect(response.status).toBe(404);
+        expect(response.body).toEqual({
+          error: { code: 'PRODUCT_NOT_FOUND', message: 'Product not found' },
+        });
+      }
     });
   });
 });
