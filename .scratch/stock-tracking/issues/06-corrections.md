@@ -4,7 +4,7 @@
 
 **Blocked by:** 04 (Movement history of a Product), 05 (Delete a Product without Movements)
 
-**Status:** ready-for-agent
+**Status:** done
 
 - [ ] `PATCH /products/:id/movements/:movementId` answers 200 with the Movement, its new `quantity` and its `corrections`.
 - [ ] Correcting a Receipt or a Withdrawal, up or down, changes the Stock Level by the difference, in the same transaction that saves the Correction.
