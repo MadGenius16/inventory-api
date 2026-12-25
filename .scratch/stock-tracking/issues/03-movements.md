@@ -4,7 +4,7 @@
 
 **Blocked by:** 02 (Create, list and rename Products)
 
-**Status:** ready-for-agent
+**Status:** done
 
 - [ ] `POST /products/:id/movements` records a Movement for every User and answers 201 with the Movement as the spec describes it, with empty `corrections`.
 - [ ] A Receipt increases the Stock Level and a Withdrawal decreases it. The whole Stock Level can be withdrawn.
