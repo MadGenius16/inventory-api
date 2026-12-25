@@ -6,6 +6,7 @@ const productSchema = new mongoose.Schema({
   name: { type: String, required: true },
   sku: { type: String, required: true, unique: true },
   unit: { type: String, enum: UNITS, required: true },
+  // In thousandths, see quantityService.
   stockLevel: { type: Number, required: true, default: 0 },
 });
 

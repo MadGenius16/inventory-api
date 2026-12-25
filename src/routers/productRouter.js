@@ -1,4 +1,5 @@
 import { json, Router } from 'express';
+import { handleMovementRecording } from '../controllers/movementController.js';
 import {
   handleProductCreation,
   handleProductRenaming,
@@ -6,6 +7,7 @@ import {
 } from '../controllers/productController.js';
 import { authorizeAdminMiddleware } from '../middlewares/authorizeAdminMiddleware.js';
 import { validateBody } from '../middlewares/validateBodyMiddleware.js';
+import { movementRecordingSchema } from '../validation/movement.js';
 import { productCreationSchema, productRenamingSchema } from '../validation/product.js';
 
 export const productRouter = Router();
@@ -24,4 +26,10 @@ productRouter.patch(
   json(),
   validateBody(productRenamingSchema),
   handleProductRenaming,
+);
+productRouter.post(
+  '/:id/movements',
+  json(),
+  validateBody(movementRecordingSchema),
+  handleMovementRecording,
 );
