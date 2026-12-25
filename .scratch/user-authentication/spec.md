@@ -1,6 +1,8 @@
 # User authentication
 
-Status: ready-for-agent
+Status: done
+
+> Roles were added later: Users now have a `role`, which the User representation includes. Where this spec says otherwise, `../stock-tracking/spec.md` applies.
 
 Terms follow `GLOSSARY.md`: User, Session, Invite Code. The session token design follows ADR-0001.
 

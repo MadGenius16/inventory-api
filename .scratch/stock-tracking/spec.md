@@ -1,6 +1,6 @@
 # Stock tracking
 
-Status: ready-for-agent
+Status: done
 
 Terms follow `GLOSSARY.md`: User, Admin, Product, SKU, Movement, Receipt, Withdrawal, Correction, Stock Level. How the Stock Level is stored follows ADR-0003. Access builds on the existing authentication and respects ADR-0002.
 
